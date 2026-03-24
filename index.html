@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Apps & Games Platform — Group 16</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #4da6ff;
+    --ground: #c0842e;
+    --brick: #b05e20;
+    --green: #5a9e2f;
+    --dark-green: #3a7a1a;
+    --panel-green: #6aab3a;
+    --panel-dark: #3d5a1a;
+    --salmon: #e07050;
+    --dark-salmon: #8a3020;
+    --teal: #1a5a6a;
+    --gold: #f5c400;
+    --white: #ffffff;
+    --pixel-shadow: 4px 4px 0px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--sky);
+    font-family: 'Press Start 2P', monospace;
+    color: var(--white);
+    overflow-x: hidden;
+    image-rendering: pixelated;
+  }
+
+  /* ── ANIMATED SKY CLOUDS ── */
+  .clouds {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 120px;
+    pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .cloud {
+    position: absolute;
+    top: 10px;
+    width: 80px; height: 48px;
+    background: rgba(255,255,255,0.7);
+    image-rendering: pixelated;
+    animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.7);
+  }
+  .cloud::before { width: 40px; height: 24px; top: -16px; left: 16px; }
+  .cloud::after  { width: 30px; height: 20px; top: -10px; right: 10px; }
+  .cloud:nth-child(1) { left: -100px; animation-duration: 18s; top: 12px; }
+  .cloud:nth-child(2) { left: -100px; animation-duration: 25s; top: 30px; animation-delay: -8s; }
+  .cloud:nth-child(3) { left: -100px; animation-duration: 22s; top: 8px;  animation-delay: -14s; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 200px)); } }
+
+  /* ── GROUND BRICKS ── */
+  .ground-bar {
+    width: 100%;
+    height: 56px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--ground) 0px, var(--ground) 47px,
+      var(--brick)  47px, var(--brick)  50px
+    );
+    border-top: 4px solid #e09030;
+    border-bottom: 4px solid #804010;
+    image-rendering: pixelated;
+    position: relative;
+    z-index: 2;
+  }
+  .ground-bar::after {
+    content: '';
+    position: absolute;
+    top: 14px; left: 0; right: 0;
+    height: 4px;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px, transparent 22px,
+      var(--brick) 22px, var(--brick) 26px,
+      transparent 26px, transparent 50px
+    );
+  }
+
+  /* ── HERO SECTION ── */
+  #hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .health-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+  .heart-icon {
+    font-size: 24px;
+    animation: heartbeat 1s infinite;
+  }
+  @keyframes heartbeat { 0%,100%{transform:scale(1);} 50%{transform:scale(1.2);} }
+  .hp-bar {
+    width: 200px; height: 20px;
+    background: #555;
+    border: 3px solid #fff;
+    position: relative;
+    image-rendering: pixelated;
+  }
+  .hp-fill {
+    height: 100%;
+    width: 30%;
+    background: linear-gradient(90deg, #e04040, #ff6060);
+    animation: hp-pulse 2s infinite;
+  }
+  @keyframes hp-pulse { 0%,100%{width:30%;} 50%{width:35%;} }
+
+  .pixel-panel {
+    background: var(--panel-green);
+    border: 4px solid var(--panel-dark);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.4), inset 2px 2px 0 rgba(255,255,255,0.2);
+    padding: 30px 40px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+  }
+  .pixel-panel::before {
+    content: '';
+    position: absolute;
+    top: 4px; left: 4px; right: 4px; bottom: 4px;
+    border: 2px solid rgba(255,255,255,0.15);
+    pointer-events: none;
+  }
+
+  .hero-subtitle { font-size: 1.2rem; color: #d0f0a0; margin-bottom: 18px; letter-spacing: 2px; }
+  .hero-title { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.6; color: #fff; text-shadow: 3px 3px 0 rgba(0,0,0,0.5); margin-bottom: 20px; }
+  .hero-group { font-size: 1.2rem; color: #d0f0a0; }
+
+  .pixel-buttons {
+    display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;
+    margin-top: 30px;
+  }
+  .pixel-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 1rem;
+    padding: 15px 30px;
+    border: none; cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.1s;
+    image-rendering: pixelated;
+  }
+  .pixel-btn:hover { transform: translateY(-3px); }
+  .pixel-btn:active { transform: translateY(1px); }
+  .btn-yellow { background: #f5c400; color: #3a2000; box-shadow: 4px 4px 0 #a07800; border: 3px solid #c09000; }
+  .btn-green  { background: #5ab030; color: #fff;    box-shadow: 4px 4px 0 #2a6010; border: 3px solid #3a8020; }
+  .btn-red    { background: #e04040; color: #fff;    box-shadow: 4px 4px 0 #801010; border: 3px solid #b02020; }
+
+  /* ── MAIN CONTENT ── */
+  main { position: relative; z-index: 1; }
+
+  /* Section divider with ground bar */
+  .section-break { width: 100%; }
+
+  /* ── CONTENT SECTIONS ── */
+  .content-section {
+    padding: 60px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    color: var(--white);
+    text-shadow: 3px 3px 0 rgba(0,0,0,0.5);
+    margin-bottom: 40px;
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  /* ── SALMON PANEL (like slides 13-24 orange-red) ── */
+  .salmon-section { background: var(--salmon); }
+  .salmon-section .section-title { color: var(--teal); text-shadow: 2px 2px 0 rgba(0,0,0,0.3); }
+
+  .salmon-panel {
+    background: var(--salmon);
+    border: 4px solid var(--dark-salmon);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+    padding: 28px 32px;
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+
+  .pixel-card {
+    background: rgba(0,0,0,0.25);
+    border: 3px solid rgba(255,255,255,0.3);
+    padding: 24px;
+    box-shadow: var(--pixel-shadow);
+    transition: transform 0.15s;
+  }
+  .pixel-card:hover { transform: translateY(-4px); }
+
+  .card-icon { font-size: 3rem; margin-bottom: 12px; display: block; }
+  .card-title { font-size: 1.1rem; color: #d0f0a0; margin-bottom: 12px; text-transform: uppercase; }
+  .card-body { font-family: 'VT323', monospace; font-size: 1.3rem; line-height: 1.6; color: #eee; }
+
+  /* ── TIMELINE ── */
+  .timeline {
+    position: relative;
+    padding-left: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 12px; top: 0; bottom: 0;
+    width: 4px;
+    background: repeating-linear-gradient(
+      180deg,
+      #fff 0, #fff 8px,
+      transparent 8px, transparent 16px
+    );
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 36px;
+  }
+  .timeline-dot {
+    position: absolute;
+    left: -35px; top: 0;
+    width: 16px; height: 16px;
+    background: var(--gold);
+    border: 3px solid #fff;
+    image-rendering: pixelated;
+  }
+  .timeline-year {
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .timeline-content {
+    background: rgba(0,0,0,0.25);
+    border: 2px solid rgba(255,255,255,0.2);
+    padding: 20px 24px;
+  }
+  .timeline-content h3 { font-size: 1.1rem; margin-bottom: 8px; color: #d0f0a0; }
+  .timeline-content p { font-family: 'VT323', monospace; font-size: 1.3rem; line-height: 1.6; color: #ddd; }
+
+  /* ── QUIZ SECTION ── */
+  #quiz { padding: 60px 20px; max-width: 900px; margin: 0 auto; }
+  .quiz-header { text-align: center; margin-bottom: 40px; }
+  .coin-count { font-size: 1.5rem; color: var(--gold); }
+
+  .quiz-question {
+    background: var(--panel-green);
+    border: 4px solid var(--panel-dark);
+    padding: 28px;
+    margin-bottom: 30px;
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+  }
+  .question-text {
+    font-size: 1.3rem;
+    line-height: 1.9;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .option-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.8rem;
+    padding: 16px 20px;
+    background: rgba(80,80,120,0.6);
+    border: 3px solid rgba(150,150,200,0.5);
+    color: #fff;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.8;
+    transition: all 0.15s;
+  }
+  .option-btn:hover  { background: rgba(100,100,180,0.8); transform: translateY(-2px); border-color: #fff; }
+  .option-btn.correct { background: #3a8a20; border-color: #5aaa40; }
+  .option-btn.wrong   { background: #8a2020; border-color: #aa4040; }
+  .option-btn.reveal  { background: #3a8a20; border-color: #5aaa40; }
+
+  .quiz-feedback {
+    text-align: center;
+    font-size: 1rem;
+    padding: 15px;
+    min-height: 40px;
+    color: var(--gold);
+  }
+  .quiz-score {
+    text-align: center;
+    font-size: 1.3rem;
+    color: var(--gold);
+    margin-top: 30px;
+  }
+
+  /* ── ANSWER KEY ── */
+  .answer-key-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 10px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .answer-item {
+    background: rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,255,255,0.2);
+    padding: 15px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  .answer-num { color: var(--gold); margin-bottom: 8px; }
+  .answer-val { color: #d0f0a0; }
+
+  /* ── PLATFORMS COMPARE ── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .compare-card {
+    background: rgba(0,0,0,0.3);
+    border: 3px solid rgba(255,255,255,0.25);
+    padding: 24px;
+  }
+  .compare-card h3 { font-size: 1.2rem; margin-bottom: 16px; color: var(--gold); }
+  .compare-card ul { list-style: none; }
+  .compare-card li { font-family: 'VT323', monospace; font-size: 1.3rem; color: #ddd; margin-bottom: 12px; }
+  .compare-card li::before { content: '▶ '; color: var(--gold); }
+
+  /* ── PIXEL LIST ── */
+  .pixel-list { list-style: none; max-width: 700px; margin: 0 auto; }
+  .pixel-list li {
+    font-family: 'VT323', monospace;
+    font-size: 1.3rem;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: #eee;
+  }
+  .pixel-list li::before { content: '★ '; color: var(--gold); }
+
+  /* ── CHALLENGES ── */
+  .challenges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .challenge-card {
+    background: rgba(0,0,0,0.3);
+    border: 3px solid rgba(255,255,255,0.2);
+    padding: 20px;
+  }
+  .challenge-card h3 { font-size: 1rem; color: #f0a080; margin-bottom: 12px; }
+  .challenge-card p { font-family: 'VT323', monospace; font-size: 1.2rem; color: #ddd; line-height: 1.6; }
+
+  /* ── FUTURE TRENDS ── */
+  .trends-list { max-width: 800px; margin: 0 auto; }
+  .trend-item {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    background: rgba(0,0,0,0.2);
+    border: 2px solid rgba(255,255,255,0.15);
+    padding: 20px;
+  }
+  .trend-icon { font-size: 3rem; flex-shrink: 0; }
+  .trend-info h3 { font-size: 1.1rem; color: var(--gold); margin-bottom: 12px; }
+  .trend-info p { font-family: 'VT323', monospace; font-size: 1.3rem; color: #ddd; line-height: 1.6; }
+
+  /* ── CONCLUSION ── */
+  #conclusion { text-align: center; padding: 60px 20px; }
+  .conclusion-panel {
+    background: var(--panel-green);
+    border: 4px solid var(--panel-dark);
+    padding: 40px;
+    max-width: 800px;
+    margin: 0 auto;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.5);
+  }
+  .conclusion-panel h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin-bottom: 28px; }
+  .conclusion-points { text-align: left; max-width: 600px; margin: 0 auto; }
+  .conclusion-points p {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    padding: 15px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+    color: #e0ffcc;
+  }
+  .conclusion-points p::before { content: '♥ '; color: #e04040; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--panel-dark);
+    border-top: 4px solid #2a4010;
+    padding: 24px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #aaa;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(10,30,5,0.95);
+    border-bottom: 3px solid var(--panel-dark);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  nav a, .nav-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.7rem;
+    color: #d0f0a0;
+    text-decoration: none;
+    padding: 10px 15px;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+    background: none;
+    cursor: pointer;
+    position: relative;
+  }
+  nav a:hover, .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+  
+  .nav-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    background: rgba(10,30,5,0.98);
+    border: 2px solid var(--panel-dark);
+    flex-direction: column;
+    min-width: 200px;
+    z-index: 101;
+    padding: 8px 0;
+  }
+  
+  .nav-item::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 10px;
+    z-index: 99;
+  }
+  
+  .nav-item:hover .nav-dropdown {
+    display: flex;
+  }
+  .nav-dropdown a {
+    padding: 12px 20px;
+    border: none;
+    border-bottom: 1px solid rgba(208,240,160,0.2);
+    white-space: nowrap;
+  }
+  .nav-dropdown a:last-child {
+    border-bottom: none;
+  }
+  .nav-dropdown a:hover {
+    background: rgba(208,240,160,0.15);
+  }
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  
+  .nav-item:hover .nav-dropdown,
+  .nav-dropdown:hover {
+    display: flex !important;
+  }
+
+  /* ── SECTION BG ALTERNATION ── */
+  .bg-sky     { background: var(--sky); }
+  .bg-salmon  { background: var(--salmon); }
+  .bg-dark    { background: #1a3010; }
+
+  /* ── PIXEL SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 12px; }
+  ::-webkit-scrollbar-track { background: #1a3010; }
+  ::-webkit-scrollbar-thumb { background: var(--panel-green); border: 2px solid var(--panel-dark); }
+
+  /* ── PIXEL STAR BOUNCE ── */
+  .star-bounce { display: inline-block; animation: bounce 0.8s ease-in-out infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .pixel-panel  { padding: 20px; }
+    nav { padding: 8px 12px; gap: 8px; }
+  }
+
+  /* ── VIDEO SECTION ── */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 30px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .video-item {
+    background: rgba(0,0,0,0.2);
+    padding: 15px;
+    border: 4px solid var(--panel-dark);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+  }
+  .video-container {
+    position: relative;
+    padding-bottom: 56.25%; /* 16:9 aspect ratio */
+    height: 0;
+    overflow: hidden;
+    background: #000;
+  }
+  .video-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  .video-caption {
+    text-align: center;
+    margin-top: 15px;
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    color: #fff;
+  }
+
+  @media (max-width: 500px) {
+    .video-grid { grid-template-columns: 1fr; }
+  }
+
+  /* top padding for fixed nav */
+  #hero { padding-top: 80px; }
+</style>
+</head>
+<body>
+
+<!-- Fixed pixel nav -->
+<nav>
+  <a href="#hero">🏠 HOME</a>
+  
+  <div class="nav-item">
+    <button class="nav-btn">📖 PART 1 ▼</button>
+    <div class="nav-dropdown">
+      <a href="#intro">⚡ INTRO</a>
+      <a href="#history">📜 HISTORY</a>
+    </div>
+  </div>
+  
+  <div class="nav-item">
+    <button class="nav-btn">⚙️ PART 2 ▼</button>
+    <div class="nav-dropdown">
+      <a href="#platforms">TECHNOLOGIES AND APPLICATIONS</a>
+    </div>
+  </div>
+  
+  <div class="nav-item">
+    <button class="nav-btn">⚠️ PART 3 ▼</button>
+    <div class="nav-dropdown">
+      <a href="#challenges">CHALLENGES</a>
+      <a href="#trends">FUTURE TRENDS</a>
+    </div>
+  </div>
+  
+  <a href="#quiz">🎯 QUIZ</a>
+</nav>
+
+<!-- Animated clouds -->
+<div class="clouds">
+  <div class="cloud"></div>
+  <div class="cloud"></div>
+  <div class="cloud"></div>
+</div>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section id="hero" class="bg-sky">
+  <div class="health-bar">
+    <span class="heart-icon">❤️</span>
+    <div class="hp-bar"><div class="hp-fill"></div></div>
+  </div>
+
+  <div class="pixel-panel">
+    <p class="hero-subtitle">GROUP 16 PRESENTS</p>
+    <h1 class="hero-title">MOBILE APPS &<br>GAMES PLATFORM</h1>
+    <p class="hero-group">GROUP 16</p>
+
+    <div class="pixel-buttons">
+      <a href="#intro"      class="pixel-btn btn-yellow">SIGN IN</a>
+      <a href="#history"    class="pixel-btn btn-green" >START</a>
+      <a href="#quiz"       class="pixel-btn btn-red"   >MENU</a>
+    </div>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ INTRODUCTION ═══════════════════ -->
+<section id="intro" class="bg-sky">
+  <div class="content-section">
+    <h2 class="section-title">⚡ INTRODUCTION ⚡</h2>
+    <div class="cards-grid">
+      <div class="pixel-card">
+        <span class="card-icon">📱</span>
+        <p class="card-title">MOBILE APP PLATFORMS</p>
+        <p class="card-body">Software environments that allow developers to <strong>create, distribute, and run applications</strong> on mobile devices such as smartphones and tablets. These platforms provide the <strong>operating system, development tools, and application marketplaces</strong> needed to support mobile applications.</p>
+      </div>
+      <div class="pixel-card">
+        <span class="card-icon">🎮</span>
+        <p class="card-title">MOBILE GAME PLATFORMS</p>
+        <p class="card-body">Specialized software environments designed to support the <strong>development, distribution, and execution of games</strong> on mobile devices. They provide <strong>game engines, graphics processing support, and distribution channels</strong> that enable interactive and immersive gaming experiences.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ VIDEO DEMO ═══════════════════ -->
+<section id="video" class="bg-sky">
+  <div class="content-section">
+    <h2 class="section-title">📽️ VIDEO DEMOS 📽️</h2>
+    <div class="video-grid">
+      <div class="video-item">
+        <div class="video-container">
+          <iframe src="https://www.youtube.com/embed/pwp0j_RnnwA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <p class="video-caption">Part 1: Mobile Apps & Games Platforms</p>
+      </div>
+      <div class="video-item">
+        <div class="video-container">
+          <iframe src="https://www.youtube.com/embed/8vFAfr9q7F4" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <p class="video-caption">Part 2: Deep Dive into Platforms</p>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:40px;font-family:'VT323',monospace;font-size:1.3rem;color:#fff;">Watch these videos to fully understand the evolution and impact of mobile application platforms!</p>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+<section id="history" class="bg-dark">
+  <div class="content-section">
+    <h2 class="section-title" style="color:#f5c400;">📜 HISTORY OF MOBILE APPS & GAMES PLATFORMS</h2>
+    <div class="timeline">
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">1990s – EARLY 2000s</p>
+        <div class="timeline-content">
+          <h3>1. EARLY MOBILE PHONES</h3>
+          <p>Designed mainly for <strong>basic communication</strong> (voice calls & SMS). Limited hardware: small monochrome screens, low memory, no internet. Applications were <strong>built-in by manufacturers</strong>. Common tools: Calculator, Calendar, Alarm clock, Phonebook.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">EARLY 2000s</p>
+        <div class="timeline-content">
+          <h3>2. EARLY MOBILE GAMES</h3>
+          <p><strong>Extremely simple</strong> due to limited processing power. Snake (Nokia) became iconic. Games were <strong>pre-installed</strong>, could not be updated or downloaded. Gameplay was <strong>offline and single-player only</strong>.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">EARLY 2000s</p>
+        <div class="timeline-content">
+          <h3>3. FEATURE PHONE ERA</h3>
+          <p>Introduced: small color displays, WAP internet, improved storage. <strong>Java ME (J2ME)</strong> allowed third-party apps. Users could download: wallpapers, ringtones, Tetris, racing games, puzzle games. Limitations: slow processing, small screens, slow internet, low compatibility.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">2007–2008</p>
+        <div class="timeline-content">
+          <h3>4. BIRTH OF SMARTPHONES</h3>
+          <p><strong>2007 – Apple iPhone:</strong> Large touchscreen, eliminated keypads, focused on UX. <strong>2008 – Android:</strong> Open-source, adopted by Samsung, HTC, LG. Phones shifted from communication devices to <strong>multi-purpose computing platforms</strong>.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">2008</p>
+        <div class="timeline-content">
+          <h3>5. INTRODUCTION OF APP STORES</h3>
+          <p><strong>Apple App Store & Google Play Store</strong> revolutionized mobile. Developers could distribute globally. Users could easily search, download, update apps. Improved security through review systems. Mobile apps became a <strong>commercial industry</strong>.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">2010s</p>
+        <div class="timeline-content">
+          <h3>6. GROWTH OF MOBILE APPS</h3>
+          <p>Smartphones became <strong>widely accessible</strong>. Major categories: Social Media (Facebook, Instagram), Messaging (WhatsApp, Telegram), Productivity, Education. Mobile apps became <strong>essential tools</strong> for communication, work, learning, entertainment.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <p class="timeline-year">2010s – PRESENT</p>
+        <div class="timeline-content">
+          <h3>7. EVOLUTION OF MOBILE GAMES</h3>
+          <p><strong>Transition 2D to 3D</strong> graphics. Online multiplayer, social features. Popular: Angry Birds, Clash of Clans, PUBG Mobile. New features: In-app purchases, online matchmaking, rankings, live events, seasonal updates.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ CURRENT TECH (SALMON) ═══════════════════ -->
+<section id="platforms" class="bg-salmon">
+  <div class="content-section">
+    <h2 class="section-title" style="color:#1a3050;">⚙️ CURRENT TECHNOLOGIES & APPLICATIONS</h2>
+
+    <!-- Overview -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">INTRODUCTION TO CURRENT MOBILE TECHNOLOGIES</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;">Mobile apps today are powered by <strong>advanced hardware and software</strong> • Smartphones now function as <strong>mini-computers</strong> • Mobile platforms support <strong>communication, entertainment, business, and education</strong> • Popular platforms: <strong>Android and iOS</strong></p>
+    </div>
+
+    <!-- OS Platforms -->
+    <div style="max-width:860px;margin:0 auto 40px;">
+      <h3 style="font-size:0.9rem;color:#1a3050;margin-bottom:20px;text-align:center;font-weight:bold;">MOBILE OPERATING SYSTEM PLATFORMS</h3>
+      <div class="compare-grid">
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🤖 ANDROID</h3>
+          <ul>
+            <li>Open-source & highly customizable</li>
+            <li>Supports millions of apps</li>
+            <li>Used across many device brands</li>
+          </ul>
+        </div>
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🍎 iOS</h3>
+          <ul>
+            <li>Closed-source, tightly controlled</li>
+            <li>Optimized for Apple hardware</li>
+            <li>Strong privacy & security features</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Development Platforms -->
+    <div style="max-width:860px;margin:0 auto 40px;">
+      <h3 style="font-size:0.9rem;color:#1a3050;margin-bottom:20px;text-align:center;font-weight:bold;">MOBILE APPLICATION DEVELOPMENT PLATFORMS</h3>
+      <div class="compare-grid">
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🔧 NATIVE DEVELOPMENT</h3>
+          <ul>
+            <li><strong>Android:</strong> Java / Kotlin + Android Studio</li>
+            <li><strong>iOS:</strong> Swift / Objective-C + Xcode</li>
+            <li>High performance & full device access</li>
+          </ul>
+        </div>
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🌐 CROSS-PLATFORM</h3>
+          <ul>
+            <li>Flutter, React Native, Xamarin</li>
+            <li>Single codebase for multiple platforms</li>
+            <li>Reduces development time & cost</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Distribution Platforms -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">📦 MOBILE APPLICATION DISTRIBUTION PLATFORMS</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;margin-bottom:12px;"><strong>Key Platforms:</strong> Google Play Store • Apple App Store</p>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;"><strong>Functions:</strong> App hosting & delivery • Automatic updates • App review & approval process • User feedback through ratings & reviews</p>
+    </div>
+
+    <!-- Hardware -->
+    <div style="max-width:860px;margin:0 auto 40px;">
+      <h3 style="font-size:0.9rem;color:#1a3050;margin-bottom:20px;text-align:center;font-weight:bold;">MOBILE COMPUTING HARDWARE PLATFORMS</h3>
+      <div class="compare-grid">
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">⚡ KEY COMPONENTS</h3>
+          <ul>
+            <li>ARM architecture for low power</li>
+            <li>Multi-core CPUs for multitasking</li>
+            <li>GPUs for graphics & gaming</li>
+          </ul>
+        </div>
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">📡 SENSORS</h3>
+          <ul>
+            <li>Accelerometer & Gyroscope</li>
+            <li>GPS</li>
+            <li>Camera modules</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cloud & Backend -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">☁️ CLOUD & BACKEND PLATFORMS</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;margin-bottom:12px;"><strong>Services:</strong> Data storage • User authentication • Real-time synchronization • Push notifications</p>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;"><strong>Examples:</strong> Google Firebase • AWS Mobile • Microsoft Azure</p>
+    </div>
+
+    <!-- Network Technologies -->
+    <div style="max-width:860px;margin:0 auto 40px;">
+      <h3 style="font-size:0.9rem;color:#1a3050;margin-bottom:20px;text-align:center;font-weight:bold;">NETWORK & COMMUNICATION TECHNOLOGIES</h3>
+      <div class="compare-grid">
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🌐 CURRENT TECH</h3>
+          <ul>
+            <li>4G LTE – High-speed data</li>
+            <li>5G – Ultra-low latency</li>
+            <li>Wi-Fi & Bluetooth</li>
+          </ul>
+        </div>
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🎯 APPLICATIONS</h3>
+          <ul>
+            <li>Video calls & streaming</li>
+            <li>Cloud gaming</li>
+            <li>IoT connectivity</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">🔐 MOBILE SECURITY TECHNOLOGIES</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;"><strong>Mechanisms:</strong> Application sandboxing • Secure boot • Encrypted data storage • Biometric authentication • App permission management</p>
+    </div>
+
+    <!-- App Types -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">📱 TYPES OF MOBILE APPLICATIONS</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;"><strong>Categories:</strong> Communication & social networking • Entertainment & media streaming • Productivity & business tools • Banking, payments & e-commerce • Education & e-learning</p>
+    </div>
+
+    <!-- Gaming & Emerging Tech -->
+    <div style="max-width:860px;margin:0 auto;">
+      <div class="compare-grid">
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">🎮 MOBILE GAMING</h3>
+          <ul>
+            <li>Game engines (Unity, Unreal)</li>
+            <li>Real-time multiplayer</li>
+            <li>In-app purchases</li>
+            <li>AR-based games</li>
+          </ul>
+        </div>
+        <div class="compare-card" style="background:rgba(0,0,0,0.15);border-color:rgba(255,255,255,0.3);">
+          <h3 style="color:#1a3050;">✨ EMERGING TECH</h3>
+          <ul>
+            <li>AI for recommendations</li>
+            <li>Augmented Reality</li>
+            <li>Voice recognition</li>
+            <li>Location services</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ CHALLENGES ═══════════════════ -->
+<section id="challenges" class="bg-salmon">
+  <div class="content-section">
+    <h2 class="section-title" style="color:#1a3050;">⚠️ KEY CHALLENGES</h2>
+    
+    <!-- Industry Overview -->
+    <div style="max-width:860px;margin:0 auto 40px;background:rgba(0,0,0,0.15);border:2px solid rgba(255,255,255,0.3);padding:24px;">
+      <h3 style="font-size:1.1rem;color:#1a3050;margin-bottom:16px;">📊 INDUSTRY OVERVIEW</h3>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;margin-bottom:12px;">🌍 <strong>6+ billion smartphone users</strong> globally • 📱 <strong>Billions of app downloads</strong> annually • 🎮 Mobile gaming generates <strong>more revenue</strong> than console & PC gaming • 💰 App economy valued in <strong>hundreds of billions</strong></p>
+      <p style="font-family:'VT323',monospace;font-size:1.2rem;color:#1a3050;line-height:1.6;"><strong>Main Ecosystems:</strong> Apple Inc. (iOS App Store) • Google LLC (Google Play Store)</p>
+    </div>
+
+    <div class="challenges-grid">
+      <div class="challenge-card">
+        <h3>📊 MARKET SATURATION & DISCOVERABILITY</h3>
+        <p><strong>Challenges:</strong> Millions of apps competing for attention • 80% of downloads go to top-ranked apps • High user acquisition costs • Dependence on paid advertising • Short product life cycles • App Store Optimization (ASO) critical • Organic reach limitations</p>
+      </div>
+      <div class="challenge-card">
+        <h3>🔐 SECURITY THREATS & DATA PRIVACY</h3>
+        <p><strong>Concerns:</strong> Data breaches • Phishing & malware apps • Unauthorized data tracking • Payment fraud • <strong>Regulatory:</strong> GDPR (Europe), CCPA (California) • <strong>Impact:</strong> Increased compliance costs • Mandatory encryption • User trust as competitive advantage</p>
+      </div>
+      <div class="challenge-card">
+        <h3>💰 MONETIZATION CHALLENGES</h3>
+        <p><strong>Models:</strong> Freemium • In-app purchases (IAP) • Subscription-based • Advertising • <strong>Problems:</strong> Ad fatigue • Subscription saturation • 30% platform commission fees • Need balance: Revenue vs. User Experience</p>
+      </div>
+      <div class="challenge-card">
+        <h3>📱 DEVICE FRAGMENTATION</h3>
+        <p><strong>Issues:</strong> Thousands of Android device models • Different hardware capabilities • Multiple OS versions • Battery optimization constraints • <strong>Result:</strong> Increased QA testing • Compatibility issues • Performance optimization challenges</p>
+      </div>
+      <div class="challenge-card">
+        <h3>👥 USER RETENTION & ENGAGEMENT</h3>
+        <p><strong>Problems:</strong> High uninstall rates within first 30 days • Short attention span of users • Need for continuous updates • Push notification strategy critical • <strong>Key Metrics:</strong> DAU (Daily Active Users) • MAU (Monthly Active Users) • Retention Rate • CLV (Customer Lifetime Value)</p>
+      </div>
+      <div class="challenge-card">
+        <h3>💸 RISING DEVELOPMENT COSTS</h3>
+        <p><strong>Investments:</strong> Advanced UI/UX design • Backend cloud infrastructure • Cybersecurity investment • Marketing & influencer partnerships • <strong>Impact:</strong> Small startups face significant funding pressure</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ FUTURE TRENDS ═══════════════════ -->
+<section id="trends" class="bg-dark">
+  <div class="content-section">
+    <h2 class="section-title" style="color:#f5c400;">🚀 FUTURE TRENDS</h2>
+    <div class="trends-list">
+      <div class="trend-item">
+        <span class="trend-icon">🤖</span>
+        <div class="trend-info">
+          <h3>ARTIFICIAL INTELLIGENCE INTEGRATION</h3>
+          <p><strong>Applications:</strong> Personalized recommendations • Smart assistants & chatbots • AI-generated content • Game difficulty adaptation • <strong>Future Impact:</strong> Hyper-personalized user experiences • Automated customer support • Real-time analytics</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">🥽</span>
+        <div class="trend-info">
+          <h3>AUGMENTED REALITY & IMMERSIVE TECH</h3>
+          <p><strong>Popularized by:</strong> Pokémon Go • <strong>Growing Use Cases:</strong> Retail virtual try-on • Education simulations • Real estate visualization • Healthcare training • <strong>Future:</strong> Immersive digital experiences in everyday apps</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">☁️</span>
+        <div class="trend-info">
+          <h3>CLOUD GAMING & 5G EXPANSION</h3>
+          <p><strong>Benefits:</strong> Low latency • High-quality streaming • Reduced hardware dependency • <strong>Impact:</strong> AAA gaming accessible on smartphones without powerful hardware</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">🌐</span>
+        <div class="trend-info">
+          <h3>CROSS-PLATFORM & LOW-CODE DEVELOPMENT</h3>
+          <p><strong>Tools:</strong> Flutter • React Native • <strong>Advantages:</strong> Single codebase • Faster updates • Lower cost • Faster time-to-market • Democratizing app development for smaller teams</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">📲</span>
+        <div class="trend-info">
+          <h3>SUPER APPS & PLATFORM ECOSYSTEMS</h3>
+          <p><strong>Examples:</strong> WeChat • Grab Holdings • <strong>Features:</strong> Messaging • Payments • Ride-hailing • E-commerce • Financial services • <strong>Trend:</strong> Platform ecosystems replacing single-purpose apps</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">🌱</span>
+        <div class="trend-info">
+          <h3>SUSTAINABILITY & GREEN COMPUTING</h3>
+          <p><strong>Focus:</strong> Energy-efficient app development • Cloud optimization • Reduced data consumption • Corporate ESG responsibility • <strong>Future:</strong> Sustainable mobile ecosystems</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">💡</span>
+        <div class="trend-info">
+          <h3>STRATEGIC RECOMMENDATIONS FOR DEVELOPERS</h3>
+          <p>✓ Invest in security • ✓ Focus on UX & retention • ✓ Adopt AI & cross-platform tools • ✓ Use data analytics for decision-making</p>
+        </div>
+      </div>
+      <div class="trend-item">
+        <span class="trend-icon">🏢</span>
+        <div class="trend-info">
+          <h3>STRATEGIC RECOMMENDATIONS FOR BUSINESSES</h3>
+          <p>✓ Diversify monetization models • ✓ Build ecosystem partnerships • ✓ Prioritize long-term user trust • ✓ Continuous innovation is key</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ QUIZ ═══════════════════ -->
+<section class="bg-sky">
+<div id="quiz">
+  <div class="quiz-header">
+    <div class="health-bar" style="justify-content:center;margin-bottom:12px;">
+      <span class="heart-icon">❤️</span>
+      <div class="hp-bar"><div class="hp-fill"></div></div>
+    </div>
+    <h2 class="section-title">🎯 QUIZ TIME!</h2>
+    <p class="coin-count">⭐ SCORE: <span id="score">0</span> / 20</p>
+  </div>
+
+  <div id="quiz-container"></div>
+  <div class="quiz-score" id="final-score" style="display:none;"></div>
+</div>
+</section>
+
+<div class="section-break"><div class="ground-bar"></div></div>
+
+<!-- ═══════════════════ ANSWER KEY ═══════════════════ -->
+<section class="bg-dark" style="padding:60px 20px;">
+  <div style="max-width:900px;margin:0 auto;text-align:center;">
+    <h2 class="section-title" style="color:#f5c400;">📋 ANSWER KEY</h2>
+    <div class="answer-key-grid">
+      <div class="answer-item"><div class="answer-num">Q1</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q2</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q3</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q4</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q5</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q6</div><div class="answer-val">D</div></div>
+      <div class="answer-item"><div class="answer-num">Q7</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q8</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q9</div><div class="answer-val">A</div></div>
+      <div class="answer-item"><div class="answer-num">Q10</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q11</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q12</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q13</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q14</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q15</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q16</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q17</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q18</div><div class="answer-val">B</div></div>
+      <div class="answer-item"><div class="answer-num">Q19</div><div class="answer-val">C</div></div>
+      <div class="answer-item"><div class="answer-num">Q20</div><div class="answer-val">C</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>MOBILE APPS & GAMES PLATFORM — GROUP 16 &nbsp;|&nbsp; PRESS START TO CONTINUE...</p>
+</footer>
+
+<script>
+// Dropdown menu handling
+let dropdownTimeout;
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  const dropdown = item.querySelector('.nav-dropdown');
+  
+  if (dropdown) {
+    item.addEventListener('mouseenter', () => {
+      clearTimeout(dropdownTimeout);
+      dropdown.style.display = 'flex';
+    });
+    
+    item.addEventListener('mouseleave', () => {
+      dropdownTimeout = setTimeout(() => {
+        dropdown.style.display = 'none';
+      }, 200);
+    });
+    
+    dropdown.addEventListener('mouseenter', () => {
+      clearTimeout(dropdownTimeout);
+      dropdown.style.display = 'flex';
+    });
+    
+    dropdown.addEventListener('mouseleave', () => {
+      dropdownTimeout = setTimeout(() => {
+        dropdown.style.display = 'none';
+      }, 100);
+    });
+  }
+});
+
+const quizData = [
+  {
+    q: "1. Which of the following are the two most popular mobile operating system platforms?",
+    opts: ["a) Windows Phone and Symbian","b) Android and iOS","c) Linux and macOS","d) Ubuntu and HarmonyOS"],
+    correct: 1
+  },
+  {
+    q: "2. What is the main advantage of native app development?",
+    opts: ["a) Works only on web browsers","b) Requires no coding","c) High performance and full device access","d) No need for app stores"],
+    correct: 2
+  },
+  {
+    q: "3. Which of the following is an example of a cross-platform development framework?",
+    opts: ["a) Xcode","b) Android Studio","c) Flutter","d) Swift"],
+    correct: 2
+  },
+  {
+    q: "4. What is the primary function of distribution platforms like Google Play Store and Apple App Store?",
+    opts: ["a) To manufacture smartphones","b) To provide cloud storage","c) To publish, distribute, and update mobile apps","d) To design mobile hardware"],
+    correct: 2
+  },
+  {
+    q: "5. Which hardware architecture is commonly used in mobile devices for low power consumption?",
+    opts: ["a) x86","b) ARM","c) PowerPC","d) Itanium"],
+    correct: 1
+  },
+  {
+    q: "6. Which network technology provides ultra-low latency and high bandwidth for mobile connectivity?",
+    opts: ["a) 3G","b) Wi-Fi 3","c) 4G LTE","d) 5G"],
+    correct: 3
+  },
+  {
+    q: "7. Which of the following is considered an emerging mobile technology?",
+    opts: ["a) Fax messaging","b) Artificial Intelligence","c) CD players","d) Dial-up internet"],
+    correct: 1
+  },
+  {
+    q: "8. Today, mobile platforms are mainly dominated by:",
+    opts: ["A. Nokia and BlackBerry","B. Android and iOS","C. Windows and Linux","D. Facebook and Twitter"],
+    correct: 1
+  },
+  {
+    q: "9. During the 2010s, mobile apps grew rapidly because:",
+    opts: ["A. Smartphones became widely accessible","B. Computers disappeared","C. Internet was removed","D. Apps were free forever"],
+    correct: 0
+  },
+  {
+    q: "10. App stores were important because they:",
+    opts: ["A. Sold only physical phones","B. Centralized app distribution","C. Blocked developers","D. Removed internet access"],
+    correct: 1
+  },
+  {
+    q: "11. The iPhone introduced in 2007 was known for its:",
+    opts: ["A. Physical keypad","B. Touchscreen interface","C. Foldable screen","D. VR headset"],
+    correct: 1
+  },
+  {
+    q: "12. The launch of smartphones marked a turning point because they:",
+    opts: ["A. Removed SMS","B. Became multi-purpose computing devices","C. Eliminated games","D. Reduced screen size"],
+    correct: 1
+  },
+  {
+    q: "13. During the feature phone era, users could download apps using:",
+    opts: ["A. Bluetooth only","B. Java ME (J2ME)","C. iOS","D. Windows XP"],
+    correct: 1
+  },
+  {
+    q: "14. Early mobile phones had:",
+    opts: ["A. Large HD touchscreens","B. Small monochrome screens","C. VR capability","D. 5G internet"],
+    correct: 1
+  },
+  {
+    q: "15. What is one major reason why mobile apps face discoverability challenges?",
+    opts: ["A. Limited smartphone users","B. High internet costs","C. Millions of competing apps in app stores","D. Lack of developer tools"],
+    correct: 2
+  },
+  {
+    q: "16. Which of the following is a major security concern in mobile apps and games?",
+    opts: ["A. Slow loading screens","B. Data breaches and unauthorized tracking","C. Poor graphic design","D. Battery overheating"],
+    correct: 1
+  },
+  {
+    q: "17. What is a common problem with monetization models in mobile apps?",
+    opts: ["A. Lack of payment options","B. Too many free apps","C. Ad fatigue and subscription saturation","D. No user engagement"],
+    correct: 2
+  },
+  {
+    q: "18. Why does device fragmentation increase development difficulty?",
+    opts: ["A. Apps must be redesigned monthly","B. Different hardware and OS versions require extensive testing","C. Developers must learn new languages","D. Cloud storage is limited"],
+    correct: 1
+  },
+  {
+    q: "19. Which metric measures how many users return to an app over time?",
+    opts: ["A. DAU","B. MAU","C. Retention Rate","D. CLV"],
+    correct: 2
+  },
+  {
+    q: "20. Which future trend allows high-quality games to run on smartphones without powerful hardware?",
+    opts: ["A. Super Apps","B. Augmented Reality","C. Cloud Gaming and 5G","D. Low-Code Development"],
+    correct: 2
+  }
+];
+
+let score = 0;
+let answered = 0;
+const container = document.getElementById('quiz-container');
+
+quizData.forEach((item, qi) => {
+  const div = document.createElement('div');
+  div.className = 'quiz-question';
+  div.innerHTML = `
+    <p class="question-text">${item.q}</p>
+    <div class="options-grid" id="opts-${qi}">
+      ${item.opts.map((o, oi) => `<button class="option-btn" onclick="answer(${qi},${oi})">${o}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="fb-${qi}"></div>
+  `;
+  container.appendChild(div);
+});
+
+function answer(qi, oi) {
+  const optGroup = document.getElementById(`opts-${qi}`);
+  const btns = optGroup.querySelectorAll('.option-btn');
+  if (btns[0].disabled) return; // already answered
+
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById(`fb-${qi}`);
+  const correct = quizData[qi].correct;
+
+  if (oi === correct) {
+    btns[oi].classList.add('correct');
+    fb.textContent = '✅ CORRECT! +1 POINT';
+    fb.style.color = '#5aff5a';
+    score++;
+    document.getElementById('score').textContent = score;
+  } else {
+    btns[oi].classList.add('wrong');
+    btns[correct].classList.add('reveal');
+    fb.textContent = '❌ WRONG! The correct answer is highlighted.';
+    fb.style.color = '#ff6060';
+  }
+
+  answered++;
+  if (answered === quizData.length) {
+    const finalDiv = document.getElementById('final-score');
+    finalDiv.style.display = 'block';
+    const pct = Math.round((score / quizData.length) * 100);
+    let grade = score >= 18 ? '🏆 PERFECT RUN!' : score >= 14 ? '⭐ GREAT JOB!' : score >= 10 ? '👍 GOOD!' : '💪 KEEP PRACTICING!';
+    finalDiv.innerHTML = `
+      <p style="font-size:0.8rem;color:#f5c400;margin-bottom:12px;">${grade}</p>
+      <p>FINAL SCORE: ${score} / ${quizData.length} (${pct}%)</p>
+    `;
+  }
+}
+</script>
+</body>
+</html>
